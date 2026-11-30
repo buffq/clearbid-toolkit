@@ -1,0 +1,35 @@
+{
+  "name": "clearbid-toolkit",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Open-source SDK, CLI, RFP bid/no-go scorer, auction all-in margin calculator, MCP configs & n8n workflows for government procurement (GeBIZ, BidNet Direct) and North American auctions (HiBid).",
+  "main": "src/index.js",
+  "bin": {
+    "clearbid": "./bin/clearbid.js"
+  },
+  "scripts": {
+    "test": "node --test tests/toolkit.test.js"
+  },
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "n8n",
+    "n8n-workflow",
+    "government-procurement",
+    "rfp",
+    "gebiz",
+    "bidnet",
+    "hibid",
+    "auction-arbitrage",
+    "apify"
+  ],
+  "license": "MIT",
+  "homepage": "https://github.com/buffq/clearbid-toolkit#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/buffq/clearbid-toolkit.git"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
