@@ -1,0 +1,295 @@
+{
+  "name": "HiBid Deal Sniper Alert (Every Hour) — clearbid-data",
+  "nodes": [
+    {
+      "id": "a1f0c2d4-0001-4a10-9e01-hibidsniper01",
+      "name": "Schedule Trigger (Every Hour)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [-360, 0],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "a1f0c2d4-0002-4a20-9e02-hibidsniper02",
+      "name": "Alert Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [-140, 0],
+      "parameters": {
+        "mode": "manual",
+        "duplicateItem": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cfg-keywords",
+              "name": "keywords",
+              "value": "generator",
+              "type": "string"
+            },
+            {
+              "id": "cfg-state",
+              "name": "state",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "cfg-country",
+              "name": "country",
+              "value": "USA",
+              "type": "string"
+            },
+            {
+              "id": "cfg-sortOrder",
+              "name": "sortOrder",
+              "value": "closing_soonest",
+              "type": "string"
+            },
+            {
+              "id": "cfg-closingWithinHours",
+              "name": "closingWithinHours",
+              "value": 24,
+              "type": "number"
+            },
+            {
+              "id": "cfg-maxCurrentBid",
+              "name": "maxCurrentBid",
+              "value": 100,
+              "type": "number"
+            },
+            {
+              "id": "cfg-maxDealAllIn",
+              "name": "maxDealAllIn",
+              "value": 120,
+              "type": "number"
+            },
+            {
+              "id": "cfg-alertStateKey",
+              "name": "alertStateKey",
+              "value": "hourly-sniper",
+              "type": "string"
+            },
+            {
+              "id": "cfg-maxItems",
+              "name": "maxItems",
+              "value": 100,
+              "type": "number"
+            },
+            {
+              "id": "cfg-excludeKeywords",
+              "name": "excludeKeywords",
+              "value": "for parts, broken, untested, reference photo, not working",
+              "type": "string"
+            },
+            {
+              "id": "cfg-slackChannel",
+              "name": "slackChannel",
+              "value": "#deal-alerts",
+              "type": "string"
+            },
+            {
+              "id": "cfg-sheetDocName",
+              "name": "sheetDocName",
+              "value": "HiBid Comps Log",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "a1f0c2d4-0003-4a30-9e03-hibidsniper03",
+      "name": "Run HiBid Deal Sniper (Apify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [140, 0],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/clearbid-data~hibid-auctions-lots-scraper/run-sync-get-dataset-items?timeout=300",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  status: 'open',\n  keywords: $json.keywords,\n  country: $json.country,\n  state: $json.state || '',\n  sortOrder: $json.sortOrder,\n  maxItems: $json.maxItems,\n  includeDetails: true,\n  onlyNewSinceLastRun: true,\n  alertStateKey: $json.alertStateKey,\n  closingWithinHours: $json.closingWithinHours,\n  maxCurrentBid: $json.maxCurrentBid,\n  excludeKeywords: String($json.excludeKeywords || '').split(',').map(k => k.trim()).filter(k => k.length > 0)\n}) }}",
+        "options": {
+          "timeout": 360000,
+          "response": {
+            "response": {
+              "neverError": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "a1f0c2d4-0005-4a50-9e05-hibidsniper05",
+      "name": "Is It A Deal?",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [420, 0],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "cond-lotid",
+              "leftValue": "={{ $json.lotId }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "cond-open",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "CLOSED",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            },
+            {
+              "id": "cond-allin-cap",
+              "leftValue": "={{ $json.allInCurrentPrice ?? $json.currentBid }}",
+              "rightValue": "={{ $('Alert Config').first().json.maxDealAllIn }}",
+              "operator": {
+                "type": "number",
+                "operation": "lte"
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "a1f0c2d4-0006-4a60-9e06-hibidsniper06",
+      "name": "Slack Deal Alert",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [790, -140],
+      "parameters": {
+        "authentication": "accessToken",
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "={{ $('Alert Config').first().json.slackChannel }}",
+          "mode": "name"
+        },
+        "text": "=:dart *HiBid Deal Alert* — {{ $json.title }}\n• Lot #{{ $json.lotNumber }} ({{ $json.lotId }}) — {{ $json.status }}\n• Current bid: ${{ $json.currentBid }} {{ $json.currency }} | All-in w/ {{ $json.buyerPremiumPct }}% BP: *${{ $json.allInCurrentPrice }}*\n• Closes: {{ $json.closingAtIso }} ({{ $json.hoursRemaining }}h left)\n• Auction: {{ $json.auctionTitle }} ({{ $json.auctionCity }}, {{ $json.auctionState }})\n• Auctioneer: {{ $json.auctioneerName }} — {{ $json.auctioneerPhone || $json.auctioneerEmail }}\n• {{ $json.lotUrl }}",
+        "otherOptions": {}
+      }
+    },
+    {
+      "id": "a1f0c2d4-0007-4a70-9e07-hibidsniper07",
+      "name": "Google Sheets Comps Log",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [790, 140],
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Alert Config').first().json.sheetDocName }}",
+          "mode": "name"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Comps",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Schedule Trigger (Every Hour)": {
+      "main": [
+        [
+          {
+            "node": "Alert Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alert Config": {
+      "main": [
+        [
+          {
+            "node": "Run HiBid Deal Sniper (Apify)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run HiBid Deal Sniper (Apify)": {
+      "main": [
+        [
+          {
+            "node": "Is It A Deal?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is It A Deal?": {
+      "main": [
+        [
+          {
+            "node": "Slack Deal Alert",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Google Sheets Comps Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "all",
+    "saveExecutionProgress": false
+  },
+  "pinData": {},
+  "active": false,
+  "tags": [
+    {
+      "name": "clearbid-data"
+    },
+    {
+      "name": "hibid"
+    },
+    {
+      "name": "deal-sniper"
+    }
+  ]
+}

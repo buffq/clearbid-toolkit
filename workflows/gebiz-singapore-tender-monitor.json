@@ -1,0 +1,322 @@
+{
+  "name": "GeBIZ Daily Tender Monitor (Singapore GeBIZ → Slack + Google Sheets)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## GeBIZ Daily Tender Monitor\n\n**Setup (5 minutes):**\n\n1. **Apify token** — in the `Call GeBIZ Actor` node, replace `YOUR_APIFY_TOKEN` with your Apify API token (Console → Settings → API & Integrations).\n2. **Actor path** — replace `clearbid-data` in the URL with your Apify username after you push this actor (e.g. `john~singapore-gebiz-tenders-awards-scraper`). Or point directly at the Store listing owner's actor.\n3. **Slack** — create a Slack Incoming Webhook / app credential in n8n (`Slack account`), and set the target `channelId` in the `Post to Slack` node.\n4. **Google Sheets** — connect a Google Sheets OAuth2 credential and paste your spreadsheet ID into `Append New Tenders`. Column headers suggested: `docCode`, `status`, `noticeType`, `title`, `agency`, `publishedAtIso`, `closingAtIso`, `detailUrl`, `awardInfo.totalAwardedAmount`.\n5. **Filters** — tune keyword / maxItems in the `Configure Search` node.\n\nThe `Filter New Items` node remembers already-alerted doc codes across executions (workflow static data), so you only get notified about genuinely new opportunities. The run uses the actor's `run-sync-get-dataset-items` endpoint, so the whole crawl (search → enrich → validate) completes inside one execution.\n\n**Timezone**: the workflow runs at 09:00 Asia/Singapore (set in workflow settings).",
+        "height": 460,
+        "width": 420
+      },
+      "id": "1a2b3c4d-1111-4a01-9a01-gebiznote0001",
+      "name": "Sticky Note — Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-420, -180]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 0 9 * * *"
+            }
+          ]
+        }
+      },
+      "id": "2b3c4d5e-2222-4b02-9b02-gebizsched0002",
+      "name": "Every day at 09:00 (SGT)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [-260, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cfg-mode",
+              "name": "mode",
+              "value": "open",
+              "type": "string"
+            },
+            {
+              "id": "cfg-keyword",
+              "name": "keyword",
+              "value": "software",
+              "type": "string"
+            },
+            {
+              "id": "cfg-maxitems",
+              "name": "maxItems",
+              "value": 25,
+              "type": "number"
+            },
+            {
+              "id": "cfg-details",
+              "name": "includeDetails",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "cfg-todayonly",
+              "name": "todayOnly",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "cfg-agency",
+              "name": "agencyFilter",
+              "value": "",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "3c4d5e6f-3333-4c03-9c03-gebizcfg00003",
+      "name": "Configure Search",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [-40, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/clearbid-data~singapore-gebiz-tenders-awards-scraper/run-sync-get-dataset-items",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "token",
+              "value": "YOUR_APIFY_TOKEN"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ mode: $json.mode, keyword: $json.keyword, maxItems: $json.maxItems, includeDetails: $json.includeDetails, todayOnly: $json.todayOnly, agencyFilter: $json.agencyFilter }) }}",
+        "options": {
+          "timeout": 480000
+        }
+      },
+      "id": "4d5e6f70-4444-4d04-9d04-gebizhttp0004",
+      "name": "Call GeBIZ Actor (run-sync)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Only alert about genuinely NEW opportunities (dedupe across runs).\nconst staticData = $getWorkflowStaticData('global');\nif (!Array.isArray(staticData.seenDocCodes)) staticData.seenDocCodes = [];\nconst seen = new Set(staticData.seenDocCodes);\n\nconst fresh = $input.all().filter((item) => {\n  const r = item.json || {};\n  return r.docCode && !seen.has(r.docCode);\n});\n\nfor (const item of fresh) seen.add(item.json.docCode);\n\n// Keep the dedupe memory bounded.\nstaticData.seenDocCodes = Array.from(seen).slice(-5000);\n\nreturn fresh;"
+      },
+      "id": "5e6f7081-5555-4e05-9e05-gebizcode0005",
+      "name": "Filter New Items",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-has-items",
+              "leftValue": "={{ $input.all().length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "6f708192-6666-4f06-9f06-gebizif00006",
+      "name": "Has new tenders?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [740, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Build a single Slack digest message from all new records.\nconst items = $input.all().map((i) => i.json);\nif (!items.length) return [];\n\nconst lines = items.map((r) => {\n  let award = '';\n  if (r.awardInfo && r.awardInfo.totalAwardedAmount) {\n    const sup = (r.awardInfo.awardedSuppliers && r.awardInfo.awardedSuppliers[0] && r.awardInfo.awardedSuppliers[0].name) || 'n/a';\n    award = '\\n💰 Awarded: SGD ' + r.awardInfo.totalAwardedAmount.toLocaleString('en-SG') + ' to ' + sup;\n  }\n  const contacts = (r.contacts || []).filter((c) => c.email).map((c) => c.email).slice(0, 2).join(', ');\n  return [\n    '🔔 *' + (r.noticeType || 'Notice') + ' ' + r.docCode + '* — ' + r.status,\n    r.title,\n    '🏛 Agency: ' + (r.agency || 'n/a') + (contacts ? '\\n✉️ Contact: ' + contacts : ''),\n    '📅 Closes: ' + (r.closingAtIso || 'n/a'),\n    '🔗 ' + r.detailUrl,\n    award\n  ].filter(Boolean).join('\\n');\n});\n\nconst header = 'Singapore GeBIZ — ' + items.length + ' new procurement notice' + (items.length > 1 ? 's' : '') + '\\n---';\nreturn [{ json: { digest: header + '\\n\\n' + lines.join('\\n\\n') } }];"
+      },
+      "id": "708192a3-7777-4a07-9a07-gebizcode0007",
+      "name": "Build Slack Digest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1000, 140]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "#procurement-alerts",
+          "mode": "name"
+        },
+        "text": "={{ $json.digest }}",
+        "otherOptions": {}
+      },
+      "id": "8192a3b4-8888-4b08-9b08-gebizslack008",
+      "name": "Post to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [1260, 140],
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_WITH_YOUR_SLACK_CREDENTIAL_ID",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SPREADSHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Tenders",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "92a3b4c5-9999-4c09-9c09-gebizsheet009",
+      "name": "Append New Tenders",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [1000, 460],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_YOUR_GOOGLE_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "a3b4c5d6-aaaa-4d0a-9d0a-gebiznoop00a",
+      "name": "Nothing New Today",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [1000, 700]
+    }
+  ],
+  "connections": {
+    "Every day at 09:00 (SGT)": {
+      "main": [
+        [
+          {
+            "node": "Configure Search",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Configure Search": {
+      "main": [
+        [
+          {
+            "node": "Call GeBIZ Actor (run-sync)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call GeBIZ Actor (run-sync)": {
+      "main": [
+        [
+          {
+            "node": "Filter New Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter New Items": {
+      "main": [
+        [
+          {
+            "node": "Has new tenders?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has new tenders?": {
+      "main": [
+        [
+          {
+            "node": "Build Slack Digest",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Append New Tenders",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Nothing New Today",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Slack Digest": {
+      "main": [
+        [
+          {
+            "node": "Post to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Singapore"
+  },
+  "active": false,
+  "pinData": {},
+  "tags": [
+    {
+      "name": "GeBIZ"
+    },
+    {
+      "name": "Singapore"
+    },
+    {
+      "name": "Procurement"
+    },
+    {
+      "name": "Apify"
+    }
+  ]
+}
