@@ -5,15 +5,18 @@
 [![n8n Workflows](https://img.shields.io/badge/n8n-3%20Ready%20Workflows-EA4B71)](./workflows)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 
-Open-source **Node.js SDK, CLI, RFP Bid/No-Go Scoring Engine, Auction Max-Bid Margin Calculator, MCP server configs, and ready-to-import n8n workflows** for structured government procurement and commercial liquidation data:
+🌐 **English** | **[简体中文文档 (README_CN.md)](./README_CN.md)**
 
-1. **Singapore Government Tenders & Contract Awards (`GeBIZ`)** — open tenders/ITQs, officer emails, itemized line items, and historical winning SGD supplier prices.
-2. **US Federal, State, County, Municipal & School RFPs (`BidNet Direct` / SOVRA)** — all 55 US states/territories, normalized UTC ISO-8601 deadlines, AI procurement summaries, and cross-run deduplication.
-3. **North American Liquidation, Surplus & Estate Auctions (`HiBid` — USA & Canada)** — live bids, closed `priceRealized` hammer comps, automatic Buyer's Premium all-in pricing, sniping windows, and auctioneer direct contacts.
+> **EN:** Open-source **Node.js SDK, CLI, RFP Bid/No-Go Scoring Engine, Auction Max-Bid Margin Calculator, MCP server configs, and ready-to-import n8n workflows** for structured overseas government procurement and commercial liquidation auctions.  
+> **中文：** 面向出海政企投标与北美清仓套利的开源工具包——内置 **Node.js SDK、CLI 命令行、政企标讯 Bid/No-Go 评分引擎、拍卖最高可出槌价反推器、Claude/Cursor 一键 MCP 配置及 3 套现成 n8n 自动化监控模板**（完整中文说明请点击上方 **[简体中文文档](./README_CN.md)**）。
 
 ---
 
-## Quick Links — Hosted Cloud Extraction Engines (Zero Browser Overhead)
+## Supported Commercial & Government Data Engines
+
+1. **Singapore Government Tenders & Contract Awards (`GeBIZ`)** — open tenders/ITQs, procurement officer direct emails, itemized line items, and historical winning SGD supplier prices.
+2. **US Federal, State, County, Municipal & School RFPs (`BidNet Direct` / SOVRA)** — all 55 US states/territories, normalized UTC ISO-8601 deadlines, AI procurement summaries, and cross-run deduplication.
+3. **North American Liquidation, Surplus & Estate Auctions (`HiBid` — USA & Canada)** — live bids, closed `priceRealized` hammer comps, automatic Buyer's Premium all-in pricing, sniping windows, and auctioneer direct contacts.
 
 | Data Source | Apify Store Endpoint | Hosted MCP Tool URL (`mcp.apify.com`) |
 | :--- | :--- | :--- |
