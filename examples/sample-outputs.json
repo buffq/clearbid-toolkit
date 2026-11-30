@@ -1,0 +1,64 @@
+{
+  "gebizSample": {
+    "docCode": "DST000ETT26000026",
+    "noticeType": "Tender",
+    "status": "OPEN",
+    "title": "Supply of Jira Software Licenses",
+    "agency": "Defence Science and Technology Agency",
+    "category": "IT&Telecommunication ⇒ Softwares & Licences",
+    "publishedAtIso": "2026-11-06T03:35:00.000Z",
+    "closingAtIso": "2026-12-03T08:00:00.000Z",
+    "procurementMethod": "Open Tender",
+    "detailUrl": "https://www.gebiz.gov.sg/ptn/opportunity/directlink.xhtml?docCode=DST000ETT26000026",
+    "contacts": [
+      {
+        "name": "Procurement Officer",
+        "email": "procurement@dsta.gov.sg",
+        "address": "1 Depot Road S109679"
+      }
+    ],
+    "lineItems": [
+      {
+        "itemNo": 1,
+        "description": "Subscription of Jira Software Licenses for Year 1",
+        "mandatoryToBid": true,
+        "uom": "YEAR",
+        "quantity": 1,
+        "deliveryTerms": "Local Delivery"
+      }
+    ]
+  },
+  "bidnetSample": {
+    "bidId": "0000444730",
+    "status": "OPEN",
+    "agencyType": "Member Agency",
+    "title": "Electric Vehicle Charging Station Services",
+    "state": "Maryland",
+    "stateCode": "MD",
+    "publishedAtIso": "2026-11-27",
+    "closingAtIso": "2027-01-29T20:00:00.000Z",
+    "timezone": "EST",
+    "daysRemaining": 61,
+    "hoursRemaining": 1481,
+    "hasLockedFields": true,
+    "solicitationUrl": "https://www.bidnetdirect.com/maryland/solicitations/open-bids/Electric-Vehicle-Charging-Station-Services/0000444730"
+  },
+  "hibidSample": {
+    "lotId": "331324034",
+    "lotNumber": "1706",
+    "status": "OPEN",
+    "title": "Commercial Electric 6 in. LED Recessed Lighting Kit",
+    "currentBid": 5,
+    "minNextBid": 6,
+    "bidCount": 1,
+    "buyerPremiumPct": 15,
+    "allInCurrentPrice": 5.75,
+    "currency": "USD",
+    "shippingOffered": true,
+    "closingAtIso": "2026-11-29T04:33:05.000Z",
+    "auctionCity": "San Antonio",
+    "auctionState": "TX",
+    "auctioneerName": "Liquidation SATX Inc",
+    "lotUrl": "https://hibid.com/lot/331324034/commercial-electric-6-in-led"
+  }
+}
