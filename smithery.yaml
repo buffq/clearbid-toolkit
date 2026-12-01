@@ -1,0 +1,14 @@
+startCommand:
+  type: stdio
+  configSchema:
+    type: object
+    properties:
+      apifyToken:
+        type: string
+        description: Optional Apify API Token for live GeBIZ, BidNet Direct, and HiBid cloud scraping (free $5/mo tier supported). Offline RFP scoring & auction margin tools run without any token.
+  commandFunction: |-
+    (config) => ({
+      command: 'node',
+      args: ['mcp/server.js'],
+      env: config && config.apifyToken ? { APIFY_TOKEN: config.apifyToken } : {}
+    })

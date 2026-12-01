@@ -88,9 +88,31 @@ console.log(markdownTable);
 
 ---
 
-## 2. Connect to Claude Desktop, Cursor & Windsurf (MCP)
+## 2. Connect to Claude Desktop, Cursor, Antigravity & Windsurf (MCP)
 
-Drop [`mcp/cursor_mcp.json`](./mcp/cursor_mcp.json) into `.cursor/mcp.json` (or [`mcp/claude_desktop_config.json`](./mcp/claude_desktop_config.json) into Claude Desktop) to give your AI agent live access to all 3 procurement & auction engines:
+### Option A: Zero-Dependency Local Stdio MCP Server (`clearbid-mcp`)
+Exposes **5 native MCP tools** (`search_singapore_gebiz_tenders`, `search_us_bidnet_rfps`, `search_hibid_auction_lots`, plus offline `score_rfp_bid_no_go` & `calculate_auction_max_bid`):
+
+```json
+{
+  "mcpServers": {
+    "clearbid-mcp": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "--package=github:buffq/clearbid-toolkit",
+        "clearbid-mcp"
+      ],
+      "env": {
+        "APIFY_TOKEN": "YOUR_APIFY_TOKEN"
+      }
+    }
+  }
+}
+```
+
+### Option B: Hosted Streamable HTTP MCP Endpoint (`mcp.apify.com`)
+Drop directly into Cursor, Windsurf, or Claude without Node.js:
 
 ```json
 {
