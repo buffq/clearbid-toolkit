@@ -149,3 +149,57 @@ describe('Auction Landed Cost & Reverse Max-Bid Calculator', () => {
     assert.ok(deal.headroomUsd > 150);
   });
 });
+
+describe('Standalone Stdio MCP Server (mcp/server.js)', () => {
+  it('boots without APIFY_TOKEN, lists all 5 tools, and executes offline tools over JSON-RPC', async () => {
+    const { spawn } = await import('node:child_process');
+    const { fileURLToPath } = await import('node:url');
+    const { dirname, resolve } = await import('node:path');
+    const here = dirname(fileURLToPath(import.meta.url));
+    const serverPath = resolve(here, '..', 'mcp', 'server.js');
+
+    const child = spawn(process.execPath, [serverPath], {
+      env: { ...process.env, APIFY_TOKEN: '' },
+      stdio: ['pipe', 'pipe', 'pipe']
+    });
+
+    const pending = new Map();
+    let buf = '';
+    child.stdout.on('data', (chunk) => {
+      buf += chunk.toString('utf8');
+      let nl;
+      while ((nl = buf.indexOf('\n')) !== -1) {
+        const line = buf.slice(0, nl).trim();
+        buf = buf.slice(nl + 1);
+        if (!line) continue;
+        const msg = JSON.parse(line);
+        if (pending.has(msg.id)) {
+          pending.get(msg.id)(msg);
+          pending.delete(msg.id);
+        }
+      }
+    });
+
+    const rpc = (id, method, params = {}) =>
+      new Promise((resolvePromise) => {
+        pending.set(id, resolvePromise);
+        child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }) + '\n');
+      });
+
+    try {
+      const init = await rpc(1, 'initialize', { protocolVersion: '2024-11-05' });
+      assert.equal(init.result.serverInfo.name, 'clearbid-mcp');
+
+      const list = await rpc(2, 'tools/list');
+      assert.equal(list.result.tools.length, 5);
+
+      const maxBid = await rpc(3, 'tools/call', {
+        name: 'calculate_auction_max_bid',
+        arguments: { expectedResalePrice: 400, buyerPremiumPct: 15, shippingCost: 20, minRoiPct: 35 }
+      });
+      assert.ok(maxBid.result.structuredContent.maxHammerBid > 200);
+    } finally {
+      child.kill();
+    }
+  });
+});
