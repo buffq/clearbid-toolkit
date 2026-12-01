@@ -1,14 +1,15 @@
 {
   "mcpServers": {
-    "clearbid-procurement-auctions": {
+    "clearbid-mcp": {
       "command": "npx",
       "args": [
         "-y",
-        "mcp-remote",
-        "https://mcp.apify.com/?tools=clearbid-data/singapore-gebiz-tenders-awards-scraper,clearbid-data/bidnet-direct-government-bids-scraper,clearbid-data/hibid-auctions-lots-scraper",
-        "--header",
-        "Authorization: Bearer YOUR_APIFY_TOKEN"
-      ]
+        "--package=github:buffq/clearbid-toolkit",
+        "clearbid-mcp"
+      ],
+      "env": {
+        "APIFY_TOKEN": "YOUR_APIFY_TOKEN"
+      }
     }
   }
 }
