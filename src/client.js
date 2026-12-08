@@ -9,7 +9,9 @@
 export const ACTORS = {
   gebiz: 'clearbid-data~singapore-gebiz-tenders-awards-scraper',
   bidnet: 'clearbid-data~bidnet-direct-government-bids-scraper',
-  hibid: 'clearbid-data~hibid-auctions-lots-scraper'
+  merx: 'clearbid-data~canada-merx-government-tenders-scraper',
+  hibid: 'clearbid-data~hibid-auctions-lots-scraper',
+  luma: 'clearbid-data~luma-events-organizers-leads-scraper'
 };
 
 export class ClearBidClient {
@@ -60,8 +62,18 @@ export class ClearBidClient {
     return this._runActor(ACTORS.bidnet, input);
   }
 
+  /** Search open, closed, or awarded Canadian Federal, Provincial & Municipal tenders on MERX. */
+  async searchMerx(input = {}) {
+    return this._runActor(ACTORS.merx, input);
+  }
+
   /** Search live or sold North American auction lots across USA & Canada on HiBid. */
   async searchHiBid(input = {}) {
     return this._runActor(ACTORS.hibid, input);
+  }
+
+  /** Discover Luma (lu.ma / luma.com) events, AI/startup organizers, LinkedIn/X URLs & B2B contact emails across 87 hubs. */
+  async searchLuma(input = {}) {
+    return this._runActor(ACTORS.luma, input);
   }
 }

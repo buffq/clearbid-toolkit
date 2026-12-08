@@ -151,7 +151,7 @@ describe('Auction Landed Cost & Reverse Max-Bid Calculator', () => {
 });
 
 describe('Standalone Stdio MCP Server (mcp/server.js)', () => {
-  it('boots without APIFY_TOKEN, lists all 5 tools, and executes offline tools over JSON-RPC', async () => {
+  it('boots without APIFY_TOKEN, lists all 7 tools, and executes offline tools over JSON-RPC', async () => {
     const { spawn } = await import('node:child_process');
     const { fileURLToPath } = await import('node:url');
     const { dirname, resolve } = await import('node:path');
@@ -189,9 +189,10 @@ describe('Standalone Stdio MCP Server (mcp/server.js)', () => {
     try {
       const init = await rpc(1, 'initialize', { protocolVersion: '2024-11-05' });
       assert.equal(init.result.serverInfo.name, 'clearbid-mcp');
+      assert.equal(init.result.serverInfo.version, '1.2.0');
 
       const list = await rpc(2, 'tools/list');
-      assert.equal(list.result.tools.length, 5);
+      assert.equal(list.result.tools.length, 7);
 
       const maxBid = await rpc(3, 'tools/call', {
         name: 'calculate_auction_max_bid',

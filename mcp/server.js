@@ -17,7 +17,7 @@ console.log = (...args) => console.error('[clearbid-mcp]', ...args);
 
 const SERVER_INFO = {
   name: 'clearbid-mcp',
-  version: '1.1.0'
+  version: '1.2.0'
 };
 
 const TOOLS = [
@@ -58,6 +58,27 @@ const TOOLS = [
     annotations: { readOnlyHint: true, openWorldHint: true }
   },
   {
+    name: 'search_canada_merx_tenders',
+    description:
+      'Search open, closed, or awarded Canadian Federal, Provincial, Municipal, Crown & MASH tenders on MERX.com with unlocked procurement officer emails/phones, winning suppliers, and contract award values.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        keywords: { type: 'string', description: 'Search keywords (e.g. "software", "cybersecurity", "construction")' },
+        provinces: {
+          type: 'array',
+          items: { type: 'string' },
+          description: 'Canadian provinces/territories by 2-letter code or name (e.g. ["Ontario", "AB", "BC", "QC"])'
+        },
+        status: { type: 'string', enum: ['open', 'closed', 'awarded', 'bid_results'], default: 'open' },
+        maxItems: { type: 'integer', minimum: 1, maximum: 100, default: 10 },
+        includeDetails: { type: 'boolean', default: true },
+        onlyNewSinceLastRun: { type: 'boolean', default: false }
+      }
+    },
+    annotations: { readOnlyHint: true, openWorldHint: true }
+  },
+  {
     name: 'search_hibid_auction_lots',
     description:
       'Search live or sold North American liquidation, surplus, vehicle, equipment, and estate auction lots on HiBid (USA & Canada) with automatic Buyer\'s Premium all-in price calculation.',
@@ -71,6 +92,31 @@ const TOOLS = [
         maxCurrentBid: { type: 'number', description: 'Maximum current bid ceiling in USD/CAD' },
         shippingOfferedOnly: { type: 'boolean', default: false },
         maxItems: { type: 'integer', minimum: 1, maximum: 100, default: 10 }
+      }
+    },
+    annotations: { readOnlyHint: true, openWorldHint: true }
+  },
+  {
+    name: 'search_luma_event_leads',
+    description:
+      'Discover Luma (lu.ma / luma.com) startup & AI events across 87 global hubs with organizer LinkedIn/X URLs, hidden registered guest counts, Stripe commercial signals, and 1-hop website B2B contact emails.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        cities: {
+          type: 'array',
+          items: { type: 'string' },
+          description: 'Luma city slugs or names (e.g. ["sf", "nyc", "london", "singapore", "toronto"])'
+        },
+        categories: {
+          type: 'array',
+          items: { type: 'string' },
+          description: 'Luma categories (e.g. ["ai", "tech", "crypto", "climate"])'
+        },
+        keywords: { type: 'string', description: 'Optional search keywords (e.g. "hackathon", "demo day", "founders")' },
+        pricingFilter: { type: 'string', enum: ['all', 'paid', 'free'], default: 'all' },
+        extractWebsiteEmails: { type: 'boolean', default: true },
+        maxItems: { type: 'integer', minimum: 1, maximum: 100, default: 15 }
       }
     },
     annotations: { readOnlyHint: true, openWorldHint: true }
@@ -195,8 +241,24 @@ async function handleToolCall(name, args = {}) {
     };
   }
 
+  if (name === 'search_canada_merx_tenders') {
+    const items = await client.searchMerx(args);
+    return {
+      content: [{ type: 'text', text: JSON.stringify(items, null, 2) }],
+      structuredContent: { count: items.length, items }
+    };
+  }
+
   if (name === 'search_hibid_auction_lots') {
     const items = await client.searchHiBid(args);
+    return {
+      content: [{ type: 'text', text: JSON.stringify(items, null, 2) }],
+      structuredContent: { count: items.length, items }
+    };
+  }
+
+  if (name === 'search_luma_event_leads') {
+    const items = await client.searchLuma(args);
     return {
       content: [{ type: 'text', text: JSON.stringify(items, null, 2) }],
       structuredContent: { count: items.length, items }

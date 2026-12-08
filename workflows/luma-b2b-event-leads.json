@@ -1,0 +1,236 @@
+{
+  "name": "Daily Luma B2B Event Leads — clearbid-data Luma → Clay / HubSpot + Slack",
+  "description": "Every morning, calls clearbid-data/luma-events-organizers-leads-scraper for AI events in San Francisco, New York and London with 1-hop organizer website email discovery and onlyNewSinceLastRun=true, so only genuinely NEW event leads are delivered — each with the organizer's best contact email, LinkedIn / X profiles, hidden registered-guest count and Stripe commercial-intent signal — as an instant Slack alert plus a Clay / HubSpot webhook. Import, attach credentials, done.",
+  "nodes": [
+    {
+      "parameters": {
+        "notice": "## Daily Luma B2B event lead flow\n1. Attach credentials: **Apify API Token** (header auth), **Slack**.\n2. Edit `Lead Config` below to change keywords, filters, the alert channel and your Clay / HubSpot webhook URL.\n3. `onlyNewSinceLastRun` is ON — the Actor remembers every delivered event in its named KV store (`CLEARBID-LUMA-STATE`), so you only ever get NEW leads (and only pay for them once).",
+        "width": 460,
+        "height": 150,
+        "color": 4
+      },
+      "id": "l1a0e5d1-0000-4a00-9a00-lumasticky001",
+      "name": "Setup Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-600, -260]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 8,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "id": "l1a0e5d1-0001-4a01-9a01-lumasched001",
+      "name": "Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [-580, 0]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            { "id": "cfg-1", "name": "keywords", "value": "", "type": "string" },
+            { "id": "cfg-2", "name": "pricingFilter", "value": "all", "type": "string" },
+            { "id": "cfg-3", "name": "maxItems", "value": 100, "type": "number" },
+            { "id": "cfg-4", "name": "alertChannel", "value": "daily-ai-leads", "type": "string" },
+            { "id": "cfg-5", "name": "excludeKeywords", "value": "cancelled, test event", "type": "string" },
+            { "id": "cfg-6", "name": "crmWebhookUrl", "value": "https://REPLACE_WITH_YOUR_CLAY_OR_HUBSPOT_WEBHOOK_URL", "type": "string" }
+          ]
+        },
+        "options": {}
+      },
+      "id": "l1a0e5d1-0002-4a02-9a02-lumaconf0001",
+      "name": "Lead Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [-340, 0]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.apify.com/v2/acts/clearbid-data~luma-events-organizers-leads-scraper/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"cities\": [\"sf\", \"nyc\", \"london\"],\n  \"categories\": [\"ai\"],\n  \"keywords\": \"{{ $json.keywords }}\",\n  \"pricingFilter\": \"{{ $json.pricingFilter }}\",\n  \"excludeKeywords\": [{{ $json.excludeKeywords.split(',').map(s => '\"' + s.trim() + '\"').join(',') }}],\n  \"includeDetails\": true,\n  \"extractWebsiteEmails\": true,\n  \"onlyNewSinceLastRun\": true,\n  \"alertChannel\": \"{{ $json.alertChannel }}\",\n  \"maxItems\": {{ $json.maxItems }}\n}",
+        "options": {
+          "timeout": 540000,
+          "response": {
+            "response": {
+              "neverError": false
+            }
+          }
+        }
+      },
+      "id": "l1a0e5d1-0003-4a03-9a03-lumaactor001",
+      "name": "Call clearbid-data~luma-events-organizers-leads-scraper",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [-80, 0]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-email",
+              "leftValue": "={{ $json.primaryContactEmail || \"\" }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "cond-linkedin",
+              "leftValue": "={{ $json.organizerLinkedinUrl || \"\" }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "id": "l1a0e5d1-0004-4a04-9a04-lumafilter001",
+      "name": "Has Contact Email or LinkedIn?",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [220, 0]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Lead Config').item.json.crmWebhookUrl }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ eventId: $json.eventId, title: $json.title, eventUrl: $json.eventUrl, startAtIso: $json.startAtIso, city: $json.city, countryCode: $json.countryCode, organizerName: $json.organizerName, organizerWebsite: $json.organizerWebsite, organizerLinkedinUrl: $json.organizerLinkedinUrl, organizerTwitterUrl: $json.organizerTwitterUrl, primaryContactEmail: $json.primaryContactEmail, contactEmails: $json.contactEmails, hosts: $json.hosts, registeredGuestsCount: $json.registeredGuestsCount, isFree: $json.isFree, minTicketPrice: $json.minTicketPrice, maxTicketPrice: $json.maxTicketPrice, currency: $json.currency, organizerLumaPlan: $json.organizerLumaPlan, organizerStripeConnected: $json.organizerStripeConnected, scrapedAt: $json.scrapedAt }) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "l1a0e5d1-0005-4a05-9a05-lumawebhook01",
+      "name": "Clay / HubSpot Webhook",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [500, -140]
+    },
+    {
+      "parameters": {
+        "authentication": "accessToken",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "#luma-b2b-leads",
+          "mode": "name"
+        },
+        "text": "=:calendar: *New Luma Event Lead — {{ $json.title }}*\n> *Organizer:* {{ $json.organizerName || \"N/A\" }}{{ $json.organizerLumaPlan ? \" (Luma \" + $json.organizerLumaPlan + \")\" : \"\" }}{{ $json.organizerStripeConnected ? \" · :credit_card: Stripe connected\" : \"\" }}\n> *When:* {{ $json.startAtIso || \"TBD\" }} · *Where:* {{ $json.city || $json.locationType }}\n> *Registered guests:* {{ $json.registeredGuestsCount === null ? \"n/a\" : $json.registeredGuestsCount }} · *Ticket:* {{ $json.minTicketPrice === null ? \"Free\" : $json.currency + \" \" + $json.minTicketPrice }}\n> :email: *Best email:* {{ $json.primaryContactEmail || \"—\" }}\n> :link: {{ $json.organizerLinkedinUrl ? \"<\" + $json.organizerLinkedinUrl + \"|LinkedIn>\" : \"\" }}{{ $json.organizerTwitterUrl ? \" · <\" + $json.organizerTwitterUrl + \"|X>\" : \"\" }}{{ $json.organizerWebsite ? \" · <\" + $json.organizerWebsite + \"|Website>\" : \"\" }}\n\n<{{ $json.eventUrl }}|Open on Luma →>",
+        "otherOptions": {}
+      },
+      "id": "l1a0e5d1-0006-4a06-9a06-lumaslack0001",
+      "name": "Slack B2B Lead Alert",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [500, 140]
+    },
+    {
+      "parameters": {
+        "notice": "## Cost model\nPay-Per-Event: `actor-start` + `event-listed` per delivered lead + `event-detail-enriched` only when the detail was really fetched ($1.50 / 1,000 events). Cards filtered out by `excludeKeywords` / `pricingFilter` / `locationType` cost nothing, and because `onlyNewSinceLastRun` is ON an already-delivered event costs **$0** on every later run.",
+        "width": 460,
+        "height": 150,
+        "color": 5
+      },
+      "id": "l1a0e5d1-0007-4a07-9a07-lumasticky002",
+      "name": "Pricing Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-120, -260]
+    }
+  ],
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Lead Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lead Config": {
+      "main": [
+        [
+          {
+            "node": "Call clearbid-data~luma-events-organizers-leads-scraper",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call clearbid-data~luma-events-organizers-leads-scraper": {
+      "main": [
+        [
+          {
+            "node": "Has Contact Email or LinkedIn?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Contact Email or LinkedIn?": {
+      "main": [
+        [
+          {
+            "node": "Clay / HubSpot Webhook",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Slack B2B Lead Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": true,
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": ""
+  },
+  "pinData": {},
+  "staticData": null,
+  "tags": [
+    { "name": "clearbid-data" },
+    { "name": "b2b-leads" },
+    { "name": "luma" },
+    { "name": "events" }
+  ]
+}

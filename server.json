@@ -1,24 +1,24 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-10-17/server.schema.json",
   "name": "io.github.buffq/clearbid-toolkit",
-  "description": "Public government RFP & North American auction data MCP server (GeBIZ, BidNet Direct, HiBid + scoring).",
+  "description": "Zero-dependency MCP server for Luma B2B event leads, government RFPs (GeBIZ, BidNet Direct, MERX), North American auctions (HiBid), and offline scoring/arbitrage tools.",
   "repository": {
     "url": "https://github.com/buffq/clearbid-toolkit",
     "source": "github"
   },
-  "version": "1.1.0",
+  "version": "1.2.0",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "clearbid-toolkit",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "transport": {
         "type": "stdio"
       },
       "environmentVariables": [
         {
           "name": "APIFY_TOKEN",
-          "description": "Apify API token for live GeBIZ, BidNet Direct, and HiBid extraction (optional for offline scoring/arbitrage tools).",
+          "description": "Apify API token for live Luma, GeBIZ, BidNet Direct, MERX, and HiBid cloud extraction (optional for offline scoring/arbitrage tools).",
           "isRequired": false,
           "isSecret": true
         }

@@ -5,7 +5,7 @@ startCommand:
     properties:
       apifyToken:
         type: string
-        description: Optional Apify API Token for live GeBIZ, BidNet Direct, and HiBid cloud scraping (free $5/mo tier supported). Offline RFP scoring & auction margin tools run without any token.
+        description: Optional Apify API Token for live Luma, GeBIZ, BidNet Direct, MERX, and HiBid cloud scraping (free $5/mo tier supported). Offline RFP scoring & auction margin tools run without any token.
   commandFunction: |-
     (config) => ({
       command: 'node',

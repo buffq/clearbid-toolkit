@@ -1,0 +1,289 @@
+{
+  "name": "Daily Canada Gov Tender Monitor — clearbid-data MERX → Slack + Google Sheets",
+  "description": "Every morning, calls clearbid-data/canada-merx-government-tenders-scraper with onlyNewSinceLastRun=true so only genuinely NEW Canadian federal, provincial, municipal, Crown & MASH tenders (MERX) are delivered — with the procurement officer's direct email — as an instant Slack alert plus a Google Sheets log. Import, attach credentials, done.",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 8,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "id": "c0a2e5d1-0001-4a01-9a01-merxsched0001",
+      "name": "Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [-560, 0]
+    },
+    {
+      "parameters": {
+        "notice": "## Daily Canadian government tender monitor (MERX)\n1. Attach credentials: **Apify API Token** (Authorization header), **Slack**, **Google Sheets**.\n2. Edit `Alert Config` below to change keywords, provinces or limits.\n3. `onlyNewSinceLastRun` is ON — the Actor remembers every delivered tender in its named KV store (`CLEARBID-MERX-STATE`), so you only ever get NEW tenders (and only pay for them once).",
+        "width": 420,
+        "height": 130,
+        "color": 4
+      },
+      "id": "c0a2e5d1-0000-4a00-9a00-merxsticky00",
+      "name": "Setup Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-580, -240]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cfg-1",
+              "name": "keywords",
+              "value": "software",
+              "type": "string"
+            },
+            {
+              "id": "cfg-2",
+              "name": "provinces",
+              "value": "Ontario, AB",
+              "type": "string"
+            },
+            {
+              "id": "cfg-3",
+              "name": "status",
+              "value": "open",
+              "type": "string"
+            },
+            {
+              "id": "cfg-4",
+              "name": "maxItems",
+              "value": 100,
+              "type": "number"
+            },
+            {
+              "id": "cfg-5",
+              "name": "alertChannel",
+              "value": "default",
+              "type": "string"
+            },
+            {
+              "id": "cfg-6",
+              "name": "excludeKeywords",
+              "value": "renewal, sole source",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c0a2e5d1-0002-4a02-9a02-merxconf0001",
+      "name": "Alert Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [-320, 0]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.apify.com/v2/acts/clearbid-data~canada-merx-government-tenders-scraper/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"status\": \"{{ $json.status }}\",\n  \"keywords\": \"{{ $json.keywords }}\",\n  \"provinces\": [{{ $json.provinces.split(',').map(s => '\"' + s.trim() + '\"').join(',') }}],\n  \"excludeKeywords\": [{{ $json.excludeKeywords.split(',').map(s => '\"' + s.trim() + '\"').join(',') }}],\n  \"sortOption\": \"published_desc\",\n  \"includeDetails\": true,\n  \"maxItems\": {{ $json.maxItems }},\n  \"onlyNewSinceLastRun\": true,\n  \"alertStateKey\": \"{{ $json.alertChannel }}\"\n}",
+        "options": {
+          "timeout": 480000,
+          "response": {
+            "response": {
+              "neverError": false
+            }
+          }
+        }
+      },
+      "id": "c0a2e5d1-0003-4a03-9a03-merxactor001",
+      "name": "Call clearbid-data~canada-merx-government-tenders-scraper",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [-60, 0]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-noticeid",
+              "leftValue": "={{ $json.noticeId }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "c0a2e5d1-0004-4a04-9a04-merxfilter001",
+      "name": "Has New Tenders?",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [220, 0]
+    },
+    {
+      "parameters": {
+        "authentication": "accessToken",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "#canada-tender-alerts",
+          "mode": "name"
+        },
+        "text": "=:maple_leaf: *New Canadian Tender — {{ $json.title }}*\n> *Buyer:* {{ $json.issuingOrganization || \"N/A\" }}\n> *Province:* {{ $json.provinceCode || \"N/A\" }} · *Type:* {{ $json.solicitationType || \"N/A\" }} · *Ref:* {{ $json.referenceNumber || $json.noticeId }}\n> *Published:* {{ $json.publishedAtIso || \"N/A\" }} · *Closes:* {{ $json.closingAtIso || \"TBD\" }}{{ $json.daysRemaining !== null ? \" (\" + $json.daysRemaining + \" days left)\" : \"\" }}\n> :email: *Officer:* {{ $json.contactName || \"N/A\" }}{{ $json.contactEmail ? \" · \" + $json.contactEmail : \"\" }}{{ $json.contactPhone ? \" · \" + $json.contactPhone : \"\" }}\n\n<{{ $json.solicitationUrl }}|Open on MERX →>{{ $json.isDetailLoginGated ? \"\\n_Lock icon: detail behind MERX subscription — listing data only._\" : \"\" }}",
+        "otherOptions": {}
+      },
+      "id": "c0a2e5d1-0005-4a05-9a05-merxslack0001",
+      "name": "Slack New Tender Alert",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [500, -140]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "MERX Monitor",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "matchingColumns": [],
+          "schema": [
+            { "id": "noticeId", "displayName": "noticeId", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true },
+            { "id": "status", "displayName": "status", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true },
+            { "id": "title", "displayName": "title", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true },
+            { "id": "issuingOrganization", "displayName": "issuingOrganization", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true },
+            { "id": "provinceCode", "displayName": "provinceCode", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true },
+            { "id": "solicitationNumber", "displayName": "solicitationNumber", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true },
+            { "id": "publishedAtIso", "displayName": "publishedAtIso", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true },
+            { "id": "closingAtIso", "displayName": "closingAtIso", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true },
+            { "id": "daysRemaining", "displayName": "daysRemaining", "required": false, "defaultMatch": false, "display": true, "type": "number", "canBeUsedToMatch": true },
+            { "id": "contactName", "displayName": "contactName", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true },
+            { "id": "contactEmail", "displayName": "contactEmail", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true },
+            { "id": "contactPhone", "displayName": "contactPhone", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true },
+            { "id": "isDetailLoginGated", "displayName": "isDetailLoginGated", "required": false, "defaultMatch": false, "display": true, "type": "boolean", "canBeUsedToMatch": true },
+            { "id": "solicitationUrl", "displayName": "solicitationUrl", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true },
+            { "id": "scrapedAt", "displayName": "scrapedAt", "required": false, "defaultMatch": false, "display": true, "type": "string", "canBeUsedToMatch": true }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c0a2e5d1-0006-4a06-9a06-merxsheets001",
+      "name": "Google Sheets Log",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [500, 140]
+    },
+    {
+      "parameters": {
+        "notice": "## Cost model\nPay-Per-Event: `actor-start` + `tender-listed` per delivered tender + `tender-detail-enriched` only when the public detail page was actually unlocked. Historical notices behind MERX's subscription wall are delivered (`isDetailLoginGated: true`) and cost **no enrichment fee**.\n\nBecause `onlyNewSinceLastRun` is ON, an already-delivered tender costs **$0** on every subsequent run.",
+        "width": 420,
+        "height": 150,
+        "color": 5
+      },
+      "id": "c0a2e5d1-0007-4a07-9a07-merxsticky002",
+      "name": "Pricing Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-100, -240]
+    }
+  ],
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Alert Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alert Config": {
+      "main": [
+        [
+          {
+            "node": "Call clearbid-data~canada-merx-government-tenders-scraper",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call clearbid-data~canada-merx-government-tenders-scraper": {
+      "main": [
+        [
+          {
+            "node": "Has New Tenders?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has New Tenders?": {
+      "main": [
+        [
+          {
+            "node": "Slack New Tender Alert",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Google Sheets Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": true,
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": ""
+  },
+  "pinData": {},
+  "staticData": null,
+  "tags": [
+    {
+      "name": "clearbid-data"
+    },
+    {
+      "name": "government-rfp"
+    },
+    {
+      "name": "canada"
+    },
+    {
+      "name": "merx"
+    }
+  ]
+}
